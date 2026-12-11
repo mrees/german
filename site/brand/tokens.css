@@ -1,0 +1,133 @@
+/* Extracted from project/colors_and_type.css, 26 October 2026. No element resets or font-face rules. */
+:root {
+  /* ============ BRAND PALETTE (from logo + brand-styles.css) ============ */
+
+  /* Knowledge teal — links, nav, learning cues */
+  --teal:        #007f8a;
+
+  /* Human gold — warm emphasis, quotes */
+  --gold:        #e3ad2f;
+
+  /* Warm orange — recipes, optimism */
+  --orange:      #ef8a2f;
+
+  /* Action coral — primary CTAs, prompts */
+  --coral:       #e95f4e;
+  --coral-press: #d84e3f;
+
+  /* Supplements plum — NOW PROMOTED to primary heading family */
+  --plum-deep:   #6b25c9;   /* fully saturated plum — h1 / hero */
+  --plum:        #7d2fd6;   /* fully saturated plum — h2 / section */
+  --plum-soft:   #b6a7c8;   /* lighter mauve, highlights */
+  --plum-card:   #6a3cba;   /* deep plum — h3 / card */
+
+  /* ============ EXTENDED EARTH PALETTE ============ */
+  --orange-burnt: #b4451e;  /* burnt orange — eyebrows, secondary accents */
+  --green-forest: #2d5a3f;  /* forest green — evidence + nature cues */
+  --green-moss:   #4a7a5c;  /* moss green — softer variant */
+  --oak:          #4a352a;  /* dark oak — deep warm brown, structural use */
+  --oak-soft:     #6e503e;  /* mid oak — rules, dividers */
+
+  /* ============ NEUTRALS — warm, never cold gray ============ */
+  --wheat:       #f6efd9;   /* primary page bg */
+  --paper:       #fffaf0;   /* card / panel bg */
+  --white:       #ffffff;   /* logo plate, contrast accents */
+  --line:        #ded3b8;   /* hairline rules + card borders */
+
+  /* ============ INK SCALE — warm browns, never pure black ============ */
+  --ink:         #4a2a22;   /* body text — warm brown */
+  --ink-strong:  #3a1f18;   /* strongest body — still warm */
+  --muted:       #6b5149;   /* secondary text, captions */
+  --muted-soft:  #8a7468;   /* tertiary, meta */
+
+  /* ============ HEADING COLORS — plum family ============
+     Plum is the primary heading family on every surface. Coral is
+     reserved for the single primary CTA; burnt orange for eyebrows
+     and secondary accents. Headings never use rust, black or oak. */
+  --hero-heading:    var(--plum-deep);   /* h1 / hero */
+  --section-heading: var(--plum);        /* h2 */
+  --card-heading:    var(--plum-card);   /* h3 / card titles */
+  --eyebrow-warm:    var(--orange-burnt);/* eyebrows, tags */
+
+  /* ============ SEMANTIC ROLES ============ */
+  --fg1: var(--ink-strong);     /* highest contrast text */
+  --fg2: var(--ink);            /* body */
+  --fg3: var(--muted);          /* secondary */
+  --fg4: var(--muted-soft);     /* tertiary, captions */
+
+  --bg1: var(--wheat);          /* page */
+  --bg2: var(--paper);          /* card */
+  --bg3: var(--white);          /* contrast plate */
+
+  --link:        var(--teal);
+  --link-hover:  var(--coral);
+  --accent:      var(--coral);  /* single strong action */
+
+  /* ============ CATEGORY ACCENTS (article pillars) ============ */
+  --cat-tech:        var(--teal);
+  --cat-ai:          var(--green-forest);
+  --cat-nutrition:   var(--gold);
+  --cat-recipes:     var(--orange);
+  --cat-supplements: var(--plum);
+  --cat-living:      var(--coral);
+  --cat-notes:       var(--oak);
+
+  /* ============ SHADOW + ELEVATION ============ */
+  /* Oak-tinted, never black. Replaces the old navy-tint for warmth. */
+  --shadow-sm: 0 2px 6px rgba(74, 53, 42, 0.08);
+  --shadow:    0 18px 46px rgba(74, 53, 42, 0.14);
+  --shadow-lg: 0 28px 72px rgba(74, 53, 42, 0.18);
+
+  /* ============ RADII (brand uses 8px throughout) ============ */
+  --radius-sm: 6px;
+  --radius:    8px;
+  --radius-lg: 14px;
+  --radius-pill: 999px;
+
+  /* ============ SPACING SCALE (4px base) ============ */
+  --s-1:  4px;
+  --s-2:  8px;
+  --s-3:  12px;
+  --s-4:  16px;
+  --s-5:  20px;
+  --s-6:  24px;
+  --s-8:  32px;
+  --s-10: 40px;
+  --s-12: 48px;
+  --s-16: 64px;
+  --s-20: 80px;
+  --s-24: 96px;
+
+  /* ============ TYPOGRAPHY ============ */
+  --font-sans: "Inter", "Segoe UI", system-ui, -apple-system,
+               BlinkMacSystemFont, sans-serif;
+  --font-serif: Georgia, "Times New Roman", "Source Serif 4", serif;
+  --font-mono:  ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  /* Sizes — generous for senior readability */
+  --fs-eyebrow: 0.95rem;     /* 15.2 */
+  --fs-body:    1.125rem;    /* 18 — minimum at base zoom */
+  --fs-lede:    1.35rem;     /* 21.6 */
+  --fs-h3:      1.01rem;
+  --fs-h2:      clamp(1.35rem, 2.25vw, 1.99rem);
+  --fs-h1:      clamp(1.76rem, 4.5vw, 3.68rem);
+  --fs-hero:    clamp(2.8rem, 8vw, 6rem);
+
+  /* Line + tracking */
+  --lh-tight: 1.14;
+  --lh-snug:  1.32;
+  --lh-body:  1.65;       /* generous for older readers */
+  --lh-loose: 1.85;
+
+  --tracking-tight:  -0.01em;
+  --tracking-normal: 0;
+  --tracking-wide:   0.04em;
+
+  /* ============ MOTION ============ */
+  --ease-out:   cubic-bezier(0.22, 0.61, 0.36, 1);
+  --ease-in:    cubic-bezier(0.55, 0.06, 0.68, 0.19);
+  --ease-soft:  cubic-bezier(0.4, 0, 0.2, 1);
+  --dur-fast:   140ms;
+  --dur:        220ms;
+  --dur-slow:   420ms;
+}
