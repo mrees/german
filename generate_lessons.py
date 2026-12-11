@@ -24,6 +24,7 @@ def lesson_shell(num, title, level, body_html):
 <title>SpeakGerman — Lesson %(num)d: %(title)s</title>
 <meta name="claude:search" content="A SpeakGerman beginner German lesson. The learner hears German words spoken aloud, reads a grammar note, answers quiz questions and practises speaking and a short conversation. Language-learning app in the style of Duolingo.">
 <link rel="stylesheet" href="../speakgerman.css">
+<script src="../speakgerman.js"></script>
 </head>
 <body>
 <nav class="sg-nav">
@@ -65,7 +66,6 @@ def lesson_shell(num, title, level, body_html):
   </div>
 </div>
 
-<script src="../speakgerman.js"></script>
 <script>
 SG.updateXPDisplay();
 </script>
