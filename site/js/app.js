@@ -414,7 +414,8 @@ const RENDER = {
     draw();
   },
   type(ex, b) {
-    b.innerHTML = head(ex)
+    // Check sits top right here, because the phone keyboard covers the bottom of the screen.
+    b.innerHTML = `<div class="q-head">${head(ex)}<button class="btn primary" id="lgo" disabled>Check</button></div>`
       + (ex.listen ? listenRow(ex.listen) : `<div class="prompt"><span>${h(ex.prompt)}</span></div>`)
       + `<textarea class="typed" id="typed" lang="de" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Type in German" aria-label="Your answer in German"></textarea>
          <div class="keys" aria-label="Special letters">${['ä', 'ö', 'ü', 'ß'].map(k => `<button data-key="${k}" aria-label="Insert ${k}">${k}</button>`).join('')}</div>`;
@@ -425,15 +426,16 @@ const RENDER = {
       ta.value = ta.value.slice(0, s) + k.dataset.key + ta.value.slice(e);
       ta.focus(); ta.selectionStart = ta.selectionEnd = s + 1; ta.oninput();
     });
-    footCheck(() => {
+    lfoot().hidden = true;
+    $('#lgo').onclick = () => {
       const r = checkTyped(ta.value, ex.answers, ex.soft);
-      ta.readOnly = true;
+      ta.readOnly = true; ta.blur(); $('#lgo').remove();
       const bits = [];
       if (!r.ok) bits.push(`Correct answer: <b style="display:inline;font-size:inherit">${h(ex.answers[0])}</b>`);
       if (r.note) bits.push(h(r.note));
       if (ex.reveal) bits.push(`Meaning: ${h(ex.reveal)}`);
       resolve(ex, r.ok, { detail: bits.join('<br>') });
-    });
+    };
     ta.focus();
   },
   speak(ex, b) {

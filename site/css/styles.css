@@ -209,6 +209,8 @@ a:hover { color: var(--link-hover); }
 .fb span { font-size: 1rem; }
 .q-kind { font-size: var(--fs-eyebrow); font-weight: 800; letter-spacing: var(--tracking-wide); text-transform: uppercase; color: var(--eyebrow-warm); }
 .q-title { font-size: 1.4rem; font-weight: 800; color: var(--card-heading); }
+.q-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.q-head .btn { flex: none; }
 .prompt { display: flex; align-items: center; gap: 12px; padding: 16px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line); font-size: 1.25rem; font-weight: 700; color: var(--ink-strong); }
 .prompt .sub { display: block; font-size: 0.95rem; font-weight: 500; color: var(--muted-c); }
 .spk { width: 50px; height: 50px; flex: none; display: grid; place-items: center; border-radius: var(--radius); border: 0; background: var(--teal); color: var(--white); font-size: 22px; }
