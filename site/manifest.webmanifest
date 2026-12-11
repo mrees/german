@@ -1,0 +1,15 @@
+{
+  "name": "Brezel: learn German | michaelrees",
+  "short_name": "Brezel",
+  "description": "Short daily German lessons by Michael Rees: reading, writing, listening and speaking.",
+  "lang": "en-GB",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f6efd9",
+  "theme_color": "#f6efd9",
+  "icons": [
+    { "src": "brand/favicon/favicon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "brand/favicon/favicon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

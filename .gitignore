@@ -1,0 +1,4 @@
+# here.now publish state holds claim tokens: never commit it
+.herenow/
+.DS_Store
+__pycache__/
