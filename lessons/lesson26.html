@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>SpeakGerman — Lesson 26: Health & Doctor Visit</title>
+<meta name="claude:search" content="A SpeakGerman beginner German lesson on Health and Doctor Visit. The learner hears German words spoken aloud, reads a grammar note, answers quiz questions and practises speaking and a short conversation. Language-learning app in the style of Duolingo.">
 <link rel="stylesheet" href="../speakgerman.css">
 </head>
 <body>
@@ -105,7 +106,7 @@
   function startMic(phrase,btnId,resultId){
     const btn=document.getElementById(btnId),res=document.getElementById(resultId);
     btn.classList.add('listening');btn.textContent='🎙️ Listening…';
-    sgListen(r=>{btn.classList.remove('listening');btn.textContent='🎤 Speak Now';const c=sgCheckPronunciation(r,phrase);res.innerHTML=c.pass?'✅ Great! ('+c.score+'%)':'❌ You said: "'+r[0]+'" — try again!';
+    sgListen(r=>{btn.classList.remove('listening');btn.textContent='🎤 Speak Now';const c=sgCheckPronunciation(r,phrase);res.innerHTML=c.pass?'✅ Great! ('+c.score+'%)':'❌ You said: "'+ sgEsc(r[0]) +'" — try again!';
     },e=>{btn.classList.remove('listening');btn.textContent='🎤 Speak Now';res.textContent='⚠️ '+e;});
   }
   </script>

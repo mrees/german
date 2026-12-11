@@ -22,6 +22,7 @@ def lesson_shell(num, title, level, body_html):
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>SpeakGerman — Lesson %(num)d: %(title)s</title>
+<meta name="claude:search" content="A SpeakGerman beginner German lesson. The learner hears German words spoken aloud, reads a grammar note, answers quiz questions and practises speaking and a short conversation. Language-learning app in the style of Duolingo.">
 <link rel="stylesheet" href="../speakgerman.css">
 </head>
 <body>
@@ -180,7 +181,7 @@ lessons_data = {
         const check = sgCheckPronunciation(results, phrase);
         res.innerHTML = check.pass
           ? '✅ Great pronunciation! (' + check.score + '% match)'
-          : '❌ You said: "' + results[0] + '" — try again! (' + check.score + '% match)';
+          : '❌ You said: "' + sgEsc(results[0]) + '" — try again! (' + check.score + '% match)';
       },
       err => { btn.classList.remove('listening'); btn.textContent = '🎤 Speak Now'; res.textContent = '⚠️ ' + err; }
     );
@@ -294,7 +295,7 @@ lessons_data = {
       results => {
         btn.classList.remove('listening'); btn.textContent = '🎤 Speak Now';
         const check = sgCheckPronunciation(results, phrase);
-        res.innerHTML = check.pass ? '✅ Excellent! (' + check.score + '%)' : '❌ Try again — you said: "' + results[0] + '"';
+        res.innerHTML = check.pass ? '✅ Excellent! (' + check.score + '%)' : '❌ Try again — you said: "' + sgEsc(results[0]) + '"';
       },
       err => { btn.classList.remove('listening'); btn.textContent = '🎤 Speak Now'; res.textContent = '⚠️ ' + err; }
     );
@@ -392,7 +393,7 @@ lessons_data = {
   function startMic(phrase, btnId, resultId) {
     const btn=document.getElementById(btnId),res=document.getElementById(resultId);
     btn.classList.add('listening');btn.textContent='🎙️ Listening…';
-    sgListen(r=>{btn.classList.remove('listening');btn.textContent='🎤 Speak Now';const c=sgCheckPronunciation(r,phrase);res.innerHTML=c.pass?'✅ Great! ('+c.score+'%)':'❌ You said: "'+r[0]+'" — try again!';},
+    sgListen(r=>{btn.classList.remove('listening');btn.textContent='🎤 Speak Now';const c=sgCheckPronunciation(r,phrase);res.innerHTML=c.pass?'✅ Great! ('+c.score+'%)':'❌ You said: "'+ sgEsc(r[0]) +'" — try again!';},
     e=>{btn.classList.remove('listening');btn.textContent='🎤 Speak Now';res.textContent='⚠️ '+e;});
   }
   </script>
@@ -483,7 +484,7 @@ def generic_lesson(num, title, level, vocab_rows, grammar_html, ex1_q, ex1_choic
   function startMic(phrase,btnId,resultId){
     const btn=document.getElementById(btnId),res=document.getElementById(resultId);
     btn.classList.add('listening');btn.textContent='🎙️ Listening…';
-    sgListen(r=>{btn.classList.remove('listening');btn.textContent='🎤 Speak Now';const c=sgCheckPronunciation(r,phrase);res.innerHTML=c.pass?'✅ Great! ('+c.score+'%%)':'❌ You said: "'+r[0]+'" — try again!';
+    sgListen(r=>{btn.classList.remove('listening');btn.textContent='🎤 Speak Now';const c=sgCheckPronunciation(r,phrase);res.innerHTML=c.pass?'✅ Great! ('+c.score+'%%)':'❌ You said: "'+ sgEsc(r[0]) +'" — try again!';
     },e=>{btn.classList.remove('listening');btn.textContent='🎤 Speak Now';res.textContent='⚠️ '+e;});
   }
   </script>

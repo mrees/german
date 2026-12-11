@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>SpeakGerman — Lesson 2: Numbers 1–20</title>
+<meta name="claude:search" content="A SpeakGerman beginner German lesson on Numbers 1–20. The learner hears German words spoken aloud, reads a grammar note, answers quiz questions and practises speaking and a short conversation. Language-learning app in the style of Duolingo.">
 <link rel="stylesheet" href="../speakgerman.css">
 </head>
 <body>
@@ -129,7 +130,7 @@
       results => {
         btn.classList.remove('listening'); btn.textContent = '🎤 Speak Now';
         const check = sgCheckPronunciation(results, phrase);
-        res.innerHTML = check.pass ? '✅ Excellent! (' + check.score + '%)' : '❌ Try again — you said: "' + results[0] + '"';
+        res.innerHTML = check.pass ? '✅ Excellent! (' + check.score + '%)' : '❌ Try again — you said: "' + sgEsc(results[0]) + '"';
       },
       err => { btn.classList.remove('listening'); btn.textContent = '🎤 Speak Now'; res.textContent = '⚠️ ' + err; }
     );

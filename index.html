@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>SpeakGerman — Learn German</title>
+<meta name="claude:search" content="SpeakGerman home page: thirty ten-minute German lessons from beginner to pre-intermediate, grouped by level, with progress, XP points and suggested lessons to repeat. Each lesson opens from a card. A Duolingo-style language course with speaking and listening practice.">
 <link rel="stylesheet" href="speakgerman.css">
 <style>
   .sg-suggest-banner {
@@ -47,7 +48,7 @@
 
 <div class="sg-hero">
   <h1>Speak<span>German</span></h1>
-  <p>30 daily lessons — vocabulary, grammar, speaking practice and pronunciation checks. Learn like Duolingo, entirely in your browser.</p>
+  <p>30 daily lessons — vocabulary, grammar, speaking practice and pronunciation checks. Your progress is saved to your Claude account, so you can continue on any device.</p>
   <div class="sg-hero-stats">
     <div class="sg-hero-stat"><div class="num" id="stat-done">0</div><div class="lbl">Lessons Done</div></div>
     <div class="sg-hero-stat"><div class="num" id="stat-xp">0</div><div class="lbl">Total XP</div></div>
@@ -75,7 +76,12 @@
   <div class="sg-level-title">🟣 Level B1 — Pre-Intermediate (Lessons 21–30)</div>
   <div class="sg-grid" id="grid-b1"></div>
 
-  <button class="sg-reset-btn" onclick="resetProgress()">🔄 Reset all progress</button>
+  <button class="sg-reset-btn" id="sg-reset" onclick="resetProgress()">🔄 Reset all progress</button>
+  <span id="sg-reset-confirm" style="display:none;margin-left:10px;font-size:0.9rem">
+    Are you sure? This cannot be undone.
+    <button class="sg-reset-btn" style="color:var(--danger);border-color:var(--danger)" onclick="doReset()">Yes, reset</button>
+    <button class="sg-reset-btn" onclick="cancelReset()">Cancel</button>
+  </span>
 </div>
 
 <script src="speakgerman.js"></script>
@@ -152,6 +158,7 @@ function renderGrid() {
   document.getElementById('sg-xp').textContent = '⭐ ' + SG.totalXP() + ' XP';
 
   // Suggestions banner
+  document.getElementById('sg-suggestions').style.display = 'none';
   if (suggests.length > 0 && SG.completedCount() > 0) {
     const banner = document.getElementById('sg-suggestions');
     const links = document.getElementById('sg-suggest-links');
@@ -164,12 +171,21 @@ function renderGrid() {
 }
 
 function resetProgress() {
-  if (confirm('Reset ALL lesson progress? This cannot be undone.')) {
-    localStorage.removeItem('sg_progress');
-    renderGrid();
-  }
+  document.getElementById('sg-reset').style.display = 'none';
+  document.getElementById('sg-reset-confirm').style.display = 'inline';
+}
+function cancelReset() {
+  document.getElementById('sg-reset').style.display = '';
+  document.getElementById('sg-reset-confirm').style.display = 'none';
+}
+function doReset() {
+  SG.resetAll();
+  cancelReset();
+  document.getElementById('sg-suggestions').style.display = 'none';
+  renderGrid();
 }
 
+window.addEventListener('sg:progress', renderGrid);
 renderGrid();
 </script>
 </body>
