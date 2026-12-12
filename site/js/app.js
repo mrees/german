@@ -36,16 +36,21 @@ const DEFAULTS = {
   settings: { remind: false, time: '19:00', notified: null, sfx: true, unlockAll: false, voice: '' }
 };
 let S = load();
-function load() {
-  let saved = {};
-  try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { /* first run or storage blocked */ }
+function load(from) {
+  let saved = from || {};
+  if (!from) try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { /* first run or storage blocked */ }
   return { ...structuredClone(DEFAULTS), ...saved, settings: { ...DEFAULTS.settings, ...(saved.settings || {}) } };
 }
-function save() { S.savedAt = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* storage blocked: session-only progress */ } }
+function save() {
+  S.savedAt = Date.now();
+  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* storage blocked: session-only progress */ }
+  if (window.BrezelSync) window.BrezelSync.saved();
+}
 /* Combine progress from two devices so nothing is lost: finished lessons, stars, XP and word
    history keep the best of both; gems, hearts, streak and settings come from the newer copy. */
 function mergeProgress(a, b) {
   const [older, newer] = (a.savedAt || 0) >= (b.savedAt || 0) ? [b, a] : [a, b];
+  if ((newer.resetAt || 0) > (older.savedAt || 0)) return newer; /* a reset after the other copy was saved wins */
   const m = { ...older, ...newer, settings: { ...older.settings, ...newer.settings } };
   ['xp', 'lessons', 'perfect', 'spoken', 'voiceDone', 'best'].forEach(k => { m[k] = Math.max(a[k] || 0, b[k] || 0); });
   m.onboarded = !!(a.onboarded || b.onboarded);
@@ -672,6 +677,7 @@ const VIEWS = {
         <div class="field"><div class="lab">Test the voice</div><button class="btn small" data-say="Hallo! Schön, dass du Deutsch lernst.">${ic('volume')} Play</button></div>
         <div class="field"><div class="lab">Speech recognition<small>${Speech.SR ? 'Available. Your browser may send audio to its speech service to transcribe it.' : 'Not available in this browser — speaking tasks use self-confirmation. Use Chrome, Edge or Safari.'}</small></div><span>${Speech.SR ? ic('check') : '—'}</span></div>
         <div class="field"><label for="sfx">Sound effects</label><input type="checkbox" class="switch" id="sfx" data-set="sfx" ${st.sfx ? 'checked' : ''}></div></section>
+      ${window.BrezelSync ? window.BrezelSync.card() : ''}
       <section class="card"><h3>Course</h3>
         <div class="field"><label for="unl">Unlock all lessons<small>Skip ahead without finishing earlier lessons.</small></label><input type="checkbox" class="switch" id="unl" data-set="unlockAll" ${st.unlockAll ? 'checked' : ''}></div>
         <div class="field"><div class="lab">Reset progress<small>Clears XP, streak and lesson history on this device.</small></div><button class="btn small" data-act="reset">Reset</button></div></section>
@@ -698,7 +704,7 @@ const ACTIONS = {
     const m = modal(`<h2>Reset all progress?</h2><p class="muted">This clears your XP, streak, gems and lesson history on this device. It can’t be undone.</p>
       <button class="btn block" id="mno">Keep my progress</button><button class="btn ghost block" id="myes" style="color:var(--bad)">Reset everything</button>`);
     $('#mno', m).onclick = closeModal;
-    $('#myes', m).onclick = () => { S = structuredClone(DEFAULTS); S.onboarded = true; save(); closeModal(); tab = 'learn'; render(); };
+    $('#myes', m).onclick = () => { S = structuredClone(DEFAULTS); S.onboarded = true; S.resetAt = Date.now(); save(); closeModal(); tab = 'learn'; render(); };
   }
 };
 
@@ -793,6 +799,21 @@ if ('speechSynthesis' in window) speechSynthesis.addEventListener('voiceschanged
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 tickHearts(); render(); showNextLesson();
 if (!S.onboarded) onboard();
+/* Bridge for js/sync.js, which keeps progress in step across devices. */
+window.Brezel = {
+  state: () => S,
+  merge: mergeProgress,
+  /* Take in progress from another device, then reopen the Learn page at the next lesson. */
+  adopt(next, { reposition = true } = {}) {
+    S = load(next); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* storage blocked */ }
+    if ($('#mgo') && S.onboarded) closeModal(); /* welcome screen no longer needed */
+    if (L) return; render(); if (reposition) showNextLesson();
+  },
+  render: () => { if (!L) render(); },
+  toast: t => toast(t),
+  isSettings: () => tab === 'settings'
+};
+window.dispatchEvent(new Event('brezel-ready'));
 setInterval(() => { reminderTick(); if (!L) renderChips(); }, 30000);
 reminderTick();
 })();

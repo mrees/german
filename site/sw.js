@@ -1,6 +1,6 @@
 /* Brezel service worker: network-first with an offline fallback, plus notification clicks. */
-const CACHE = 'brezel-v4';
-const FILES = ['./', 'index.html', 'css/styles.css', 'js/data.js', 'js/app.js', 'manifest.webmanifest',
+const CACHE = 'brezel-v5';
+const FILES = ['./', 'index.html', 'css/styles.css', 'js/data.js', 'js/app.js', 'js/sync.js', 'js/firebase-config.js', 'manifest.webmanifest',
   'brand/tokens.css', 'brand/fonts.css', 'brand/fonts/Inter-Variable.ttf', 'brand/michaelrees-dolphin-mark.jpeg',
   'brand/favicon/favicon.ico', 'brand/favicon/favicon-32.png', 'brand/favicon/favicon-180.png', 'brand/favicon/favicon-192.png', 'brand/favicon/favicon-512.png'];
 
