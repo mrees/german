@@ -29,7 +29,7 @@ function setStatus(t) { status = t; if (B.isSettings()) B.render(); }
 async function push() {
   if (!user) return;
   try {
-    await fb.setDoc(fb.doc(fb.db, 'progress', user.uid), { data: JSON.stringify(B.state()), savedAt: B.state().savedAt || Date.now() });
+    await fb.set(fb.ref(fb.db, 'progress/' + user.uid), { data: JSON.stringify(B.state()), savedAt: B.state().savedAt || Date.now() });
     setStatus(`Saved online at ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.`);
   } catch (e) { console.warn('Brezel sync: save failed', e); setStatus('Could not save online just now. It will try again.'); }
 }
@@ -39,10 +39,10 @@ async function pull() {
   if (!user || pulling) return pulling;
   pulling = (async () => {
     try {
-      const snap = await fb.getDoc(fb.doc(fb.db, 'progress', user.uid));
+      const snap = await fb.get(fb.ref(fb.db, 'progress/' + user.uid));
       const local = B.state();
       if (snap.exists()) {
-        const remote = JSON.parse(snap.data().data);
+        const remote = JSON.parse(snap.val().data);
         const merged = B.merge(local, remote);
         if (JSON.stringify(merged) !== JSON.stringify(local)) B.adopt(merged);
         if (JSON.stringify(merged) !== JSON.stringify(remote)) await push(); else setStatus('Up to date.');
@@ -69,11 +69,11 @@ async function start() {
   if (!config) return;
   try {
     const [{ initializeApp }, A, F] = await Promise.all([
-      import(SDK + 'firebase-app.js'), import(SDK + 'firebase-auth.js'), import(SDK + 'firebase-firestore.js')]);
+      import(SDK + 'firebase-app.js'), import(SDK + 'firebase-auth.js'), import(SDK + 'firebase-database.js')]);
     const app = initializeApp(config);
     const auth = A.getAuth(app);
     await A.setPersistence(auth, A.browserLocalPersistence);
-    fb = { auth, db: F.getFirestore(app), doc: F.doc, getDoc: F.getDoc, setDoc: F.setDoc,
+    fb = { auth, db: F.getDatabase(app), ref: F.ref, get: F.get, set: F.set,
       GoogleAuthProvider: A.GoogleAuthProvider, signInWithPopup: A.signInWithPopup, signInWithRedirect: A.signInWithRedirect, signOut: A.signOut };
     A.getRedirectResult(auth).catch(() => {});
     A.onAuthStateChanged(auth, u => {
