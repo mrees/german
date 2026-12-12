@@ -1,0 +1,13 @@
+{
+  "collections": {
+    "progress": {
+      "fields": {
+        "state": { "type": "string", "required": true, "maxLength": 15000 },
+        "saved_at": { "type": "number" }
+      },
+      "access": { "read": "public", "insert": "public", "update": "public", "delete": "none" },
+      "publicMutation": "open",
+      "rateLimit": "600/hour/ip"
+    }
+  }
+}

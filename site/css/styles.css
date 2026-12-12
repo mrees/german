@@ -35,6 +35,8 @@ body {
 }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
+/* Respond to taps at once: no wait to see whether a tap is a double-tap zoom. */
+button, a, [data-say], .opt, input, select, label { touch-action: manipulation; }
 h1, h2, h3 { line-height: var(--lh-tight); margin: 0; text-wrap: balance; letter-spacing: var(--tracking-tight); }
 h1 { color: var(--hero-heading); font-size: clamp(1.6rem, 5vw, 2.1rem); font-weight: 800; }
 h2 { color: var(--section-heading); font-weight: 750; }
@@ -318,3 +320,5 @@ a:hover { color: var(--link-hover); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+.app-version { font-size: .8em; opacity: .7; font-variant-numeric: tabular-nums; }

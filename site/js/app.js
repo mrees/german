@@ -103,9 +103,11 @@ const Speech = {
     if (!('speechSynthesis' in window)) return;
     const loadVoices = () => {
       this.voices = speechSynthesis.getVoices().filter(v => /^de/i.test(v.lang));
+      /* Prefer voices stored on the device: online voices add a noticeable pause before speaking. */
+      const local = this.voices.filter(v => v.localService), nice = v => /Anna|Petra|Markus|Google Deutsch|Katja|Hedda/i.test(v.name);
       this.voice = this.voices.find(v => v.name === S.settings.voice)
-        || this.voices.find(v => /Anna|Petra|Markus|Google Deutsch|Katja|Hedda/i.test(v.name))
-        || this.voices[0] || null;
+        || local.find(nice) || local[0]
+        || this.voices.find(nice) || this.voices[0] || null;
     };
     loadVoices();
     speechSynthesis.addEventListener('voiceschanged', loadVoices);
@@ -114,11 +116,23 @@ const Speech = {
     let fired = false;
     const end = () => { if (!fired) { fired = true; onend && onend(); } };
     if (!('speechSynthesis' in window)) return end();
-    speechSynthesis.cancel();
+    /* Cancelling when nothing is playing makes some phones pause before the next line, so only cancel if needed. */
+    if ((speechSynthesis.speaking || speechSynthesis.pending) && !this.warming) speechSynthesis.cancel();
+    if (speechSynthesis.paused) speechSynthesis.resume();
     const u = new SpeechSynthesisUtterance(text);
     u.lang = 'de-DE'; if (this.voice) u.voice = this.voice;
     u.rate = slow ? 0.6 : 0.92;
     u.onend = u.onerror = end;
+    speechSynthesis.speak(u);
+  },
+  /* Wake the speech engine silently on the first tap, so the first real word plays without a start-up pause. */
+  warm() {
+    if (this.warmed || !('speechSynthesis' in window)) return;
+    this.warmed = true;
+    const u = new SpeechSynthesisUtterance(' ');
+    u.lang = 'de-DE'; if (this.voice) u.voice = this.voice; u.volume = 0;
+    this.warming = true; u.onend = u.onerror = () => { this.warming = false; };
+    setTimeout(() => { this.warming = false; }, 1500);
     speechSynthesis.speak(u);
   },
   canListen() { return !!this.SR && !this.broken; },
@@ -190,10 +204,16 @@ function speechScore(alts, expected) {
 
 /* ================= sound effects ================= */
 let actx;
+/* One shared audio context, created and woken on the first tap so effects play at once. */
+function audioCtx() {
+  actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+  if (actx.state === 'suspended') actx.resume();
+  return actx;
+}
 function tone(freqs, dur = 0.11, type = 'sine') {
   if (!S.settings.sfx) return;
   try {
-    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    audioCtx();
     freqs.forEach((f, i) => {
       const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime + i * dur;
       o.type = type; o.frequency.value = f;
@@ -760,6 +780,12 @@ function onboard() {
 }
 
 /* ================= wiring ================= */
+/* Get sound ready on the first tap anywhere, so later sounds play without a start-up pause. */
+const warmAudio = () => {
+  Speech.warm();
+  if (S.settings.sfx) { try { audioCtx(); } catch { /* audio unavailable */ } }
+};
+['pointerup', 'keydown'].forEach(t => document.addEventListener(t, warmAudio, { capture: true, passive: true }));
 document.addEventListener('click', e => {
   const say = e.target.closest('[data-say]');
   if (say) { Speech.say(say.dataset.say, { slow: !!say.dataset.slow }); if (!say.dataset.act) return; }
