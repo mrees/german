@@ -1,87 +1,106 @@
-/* Brezel sync: sign in with Google once per device, then progress is saved to and loaded from
-   the cloud by itself. The furthest progress from any device always wins (see mergeProgress). */
-import config from './firebase-config.js';
-
-const SDK = 'https://www.gstatic.com/firebasejs/13.4.0/';
+/* Brezel sync: keeps progress in step across devices using here.now Site Data.
+   The site is locked to Michael's email by here.now, so one shared progress record is private.
+   The furthest progress from any device always wins (see mergeProgress in app.js). */
 const B = window.Brezel;
+const API = './.herenow/data/progress';
+const ID_KEY = 'brezel.syncId';
 const h = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-let fb = null, user = null, status = 'Connecting…', pushTimer = null, pulling = null, ready = false;
+let status = 'Connecting…', who = '', ok = false, pushTimer = null, pulling = null;
+
+/* Progress is gzipped and base64-encoded so a full year of history fits in one record. */
+async function pack(obj) {
+  const json = JSON.stringify(obj);
+  if (!('CompressionStream' in window)) return 'j:' + json;
+  const buf = await new Response(new Blob([json]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer();
+  let bin = ''; new Uint8Array(buf).forEach(b => { bin += String.fromCharCode(b); });
+  return 'z:' + btoa(bin);
+}
+async function unpack(s) {
+  if (s.startsWith('j:')) return JSON.parse(s.slice(2));
+  const bytes = Uint8Array.from(atob(s.slice(2)), c => c.charCodeAt(0));
+  return JSON.parse(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text());
+}
+
+async function call(method, url, body, keepalive = false) {
+  const r = await fetch(url, {
+    method, cache: 'no-store', credentials: 'same-origin', keepalive,
+    headers: body ? { 'Content-Type': 'application/json', ...(method === 'POST' ? { 'Idempotency-Key': crypto.randomUUID() } : {}) } : {},
+    body: body ? JSON.stringify(body) : undefined
+  });
+  if (!r.ok) throw new Error(`${method} ${r.status}`);
+  return r.status === 204 ? null : r.json();
+}
+
+function setStatus(t, good = ok) { status = t; ok = good; if (B.isSettings()) B.render(); }
 
 const Sync = {
   card() {
-    const body = !config ? '<p class="muted">Sync is not set up yet.</p>'
-      : user ? `<div class="field"><div class="lab">Signed in<small>${h(user.email || user.displayName || 'Google account')}. Your progress is saved online and shared with your other devices.</small></div><button class="btn small" data-sync="out">Sign out</button></div>
-        <p class="muted" style="margin:8px 0 0">${h(status)}</p>`
-      : `<div class="field"><div class="lab">Use on more than one device<small>Sign in with the same Google account on each phone, tablet or computer. The app then opens at your latest lesson everywhere.</small></div><button class="btn small primary" data-sync="in" ${fb ? '' : 'disabled'}>Sign in with Google</button></div>
-        ${fb ? '' : `<p class="muted" style="margin:8px 0 0">${h(status)}</p>`}`;
-    return `<section class="card"><h3>Sync across devices</h3>${body}</section>`;
+    return `<section class="card"><h3>Sync across devices</h3>
+      <p class="muted" style="margin:4px 0 0">Your progress is saved online and shared with every phone, tablet or computer where you open this app${who ? ` as ${h(who)}` : ''}. The app opens at your latest lesson everywhere.</p>
+      <p class="muted" style="margin:8px 0 0">${h(status)}</p>
+      <div class="field"><div class="lab">Finished for now?<small>Saves your progress online straight away, ready for your other devices.</small></div><button class="btn small primary" data-sync="finish">Save and finish</button></div>
+      <div class="field"><div class="lab">Just switched device?<small>Fetches your latest progress from your other devices.</small></div><button class="btn small" data-sync="pull">Get latest</button></div></section>`;
   },
   /* Called by app.js after every local save. */
-  saved() {
-    if (!user || pulling) return;
-    clearTimeout(pushTimer); pushTimer = setTimeout(push, 1500);
-  }
+  saved() { if (pulling) return; clearTimeout(pushTimer); pushTimer = setTimeout(push, 1500); }
 };
 window.BrezelSync = Sync;
 
-function setStatus(t) { status = t; if (B.isSettings()) B.render(); }
-
-async function push() {
-  if (!user) return;
+async function push({ keepalive = false } = {}) {
+  clearTimeout(pushTimer); pushTimer = null;
   try {
-    await fb.set(fb.ref(fb.db, 'progress/' + user.uid), { data: JSON.stringify(B.state()), savedAt: B.state().savedAt || Date.now() });
-    setStatus(`Saved online at ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.`);
-  } catch (e) { console.warn('Brezel sync: save failed', e); setStatus('Could not save online just now. It will try again.'); }
+    const body = { state: await pack(B.state()), saved_at: B.state().savedAt || Date.now() };
+    const id = localStorage.getItem(ID_KEY);
+    if (id) await call('PATCH', `${API}/${encodeURIComponent(id)}`, body, keepalive);
+    else { const { record } = await call('POST', API, body, keepalive); localStorage.setItem(ID_KEY, record.id); }
+    setStatus(`Saved online at ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.`, true);
+  } catch (e) { console.warn('Brezel sync: save failed', e); setStatus('Could not save online just now. It will try again.', false); }
 }
 
-/* Fetch the cloud copy, combine it with this device, and position the app at the furthest lesson. */
+/* Fetch every saved copy, combine them with this device, and open at the furthest lesson. */
 async function pull() {
-  if (!user || pulling) return pulling;
+  if (pulling) return pulling;
   pulling = (async () => {
     try {
-      const snap = await fb.get(fb.ref(fb.db, 'progress/' + user.uid));
+      const records = [];
+      let cursor = '';
+      do {
+        const page = await call('GET', `${API}?limit=50${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`);
+        records.push(...(page.records || [])); cursor = page.nextCursor || '';
+      } while (cursor);
+      records.sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)));
       const local = B.state();
-      if (snap.exists()) {
-        const remote = JSON.parse(snap.val().data);
-        const merged = B.merge(local, remote);
-        if (JSON.stringify(merged) !== JSON.stringify(local)) B.adopt(merged);
-        if (JSON.stringify(merged) !== JSON.stringify(remote)) await push(); else setStatus('Up to date.');
-      } else await push();
-    } catch (e) { console.warn('Brezel sync: load failed', e); setStatus('Offline. Your progress will sync when you are back online.'); }
+      let merged = local;
+      for (const r of records) { try { merged = B.merge(merged, await unpack(r.data.state)); } catch (e) { console.warn('Brezel sync: skipped a bad copy', e); } }
+      /* Everyone writes to the oldest record, so all devices share one copy. */
+      lastPull = Date.now();
+      if (records.length) localStorage.setItem(ID_KEY, records[0].id); else localStorage.removeItem(ID_KEY);
+      if (JSON.stringify(merged) !== JSON.stringify(local)) B.adopt(merged);
+      const remote = records.length ? await unpack(records[0].data.state).catch(() => null) : null;
+      if (!remote || JSON.stringify(merged) !== JSON.stringify(remote)) await push();
+      else setStatus('Up to date.', true);
+    } catch (e) { console.warn('Brezel sync: load failed', e); setStatus('Offline. Your progress will sync when you are back online.', false); }
   })();
   try { await pulling; } finally { pulling = null; }
 }
 
-document.addEventListener('click', async e => {
-  const b = e.target.closest('[data-sync]'); if (!b || !fb) return;
-  if (b.dataset.sync === 'in') {
-    try { await fb.signInWithPopup(fb.auth, new fb.GoogleAuthProvider()); }
-    catch (err) {
-      if (err && err.code === 'auth/popup-blocked') await fb.signInWithRedirect(fb.auth, new fb.GoogleAuthProvider());
-      else if (!(err && /cancelled|closed-by-user/.test(err.code))) B.toast('Sign-in did not work. Please try again.');
-    }
-  } else { await fb.signOut(fb.auth); B.toast('Signed out. Progress stays on this device.'); }
-});
-document.addEventListener('visibilitychange', () => { if (!document.hidden) pull(); });
+/* Save straight away when the app is put away; fetch again whenever it comes back or gets focus. */
+let lastPull = 0;
+const freshen = () => { if (Date.now() - lastPull > 5000) { lastPull = Date.now(); pull(); } };
+document.addEventListener('visibilitychange', () => { if (document.hidden) { if (pushTimer) push({ keepalive: true }); } else freshen(); });
+window.addEventListener('pagehide', () => { if (pushTimer) push({ keepalive: true }); });
+window.addEventListener('focus', freshen);
 window.addEventListener('online', () => pull());
-
-async function start() {
-  if (!config) return;
-  try {
-    const [{ initializeApp }, A, F] = await Promise.all([
-      import(SDK + 'firebase-app.js'), import(SDK + 'firebase-auth.js'), import(SDK + 'firebase-database.js')]);
-    const app = initializeApp(config);
-    const auth = A.getAuth(app);
-    await A.setPersistence(auth, A.browserLocalPersistence);
-    fb = { auth, db: F.getDatabase(app), ref: F.ref, get: F.get, set: F.set,
-      GoogleAuthProvider: A.GoogleAuthProvider, signInWithPopup: A.signInWithPopup, signInWithRedirect: A.signInWithRedirect, signOut: A.signOut };
-    A.getRedirectResult(auth).catch(() => {});
-    A.onAuthStateChanged(auth, u => {
-      const first = !ready; ready = true; user = u;
-      if (u) { setStatus('Checking for progress from your other devices…'); pull(); if (!first) B.toast('Signed in. Your progress will now sync.'); }
-      else setStatus('');
-      B.render();
-    });
-  } catch (e) { console.warn('Brezel sync unavailable', e); setStatus('Sync needs an internet connection.'); B.render(); }
-}
-start();
+setInterval(() => { if (!document.hidden && !pushTimer) pull(); }, 60000);
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-sync]'); if (!b) return;
+  if (b.dataset.sync === 'finish') {
+    setStatus('Saving…'); await push();
+    B.toast(ok ? 'Progress saved. You can close the app now.' : 'Could not save just now. Check your internet and try again.');
+  } else if (b.dataset.sync === 'pull') {
+    if (pushTimer) await push();
+    setStatus('Checking…'); await pull(); B.toast(ok ? 'You have your latest progress.' : 'Could not reach the internet just now.');
+  }
+});
+fetch('./.herenow/me', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => { if (j && j.email) { who = j.email; B.render(); } }).catch(() => {});
+pull();
