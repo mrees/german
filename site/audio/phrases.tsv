@@ -1,0 +1,364 @@
+1	Hallo! Schön, dass du Deutsch lernst.
+2	Guten Tag!
+3	Guten Morgen
+4	Guten Abend
+5	Gute Nacht
+6	Ja, bitte
+7	Nein, danke
+8	Wie geht es dir?
+9	Mir geht es gut
+10	Sehr gut, danke
+11	Und dir?
+12	Mir geht es auch gut
+13	Ich heiße Anna
+14	Wie heißt du?
+15	Ich bin Paul
+16	Wer bist du?
+17	Freut mich
+18	Hallo! Guten Tag!
+19	Ich heiße Lena. Wie heißt du?
+20	Ich heiße Alex
+21	Freut mich, Alex! Wie geht es dir?
+22	Mir geht es gut, danke. Und dir?
+23	Auch gut, danke. Tschüss!
+24	Tschüss! Gute Nacht!
+25	Das ist meine Mutter
+26	Das ist mein Vater
+27	Ich habe eine Schwester
+28	Ich habe einen Bruder
+29	Meine Familie ist groß
+30	Er ist mein Freund
+31	Sie ist meine Freundin
+32	Der Mann ist nett
+33	Die Frau heißt Maria
+34	Das Kind ist klein
+35	Woher kommst du?
+36	Ich komme aus England
+37	Wo wohnst du?
+38	Ich wohne in Berlin
+39	Ich spreche ein bisschen Deutsch
+40	Hallo! Woher kommst du?
+41	Ah, schön! Und wo wohnst du jetzt?
+42	Hast du Familie hier?
+43	Ja, ich habe einen Bruder
+44	Und sprichst du Deutsch?
+45	Eins, zwei, drei
+46	Ich habe drei Kinder
+47	Vier und zwei ist sechs
+48	Ich habe fünf Freunde
+49	Zwei Kaffee, bitte
+50	Wie alt bist du?
+51	Das Kind ist acht Jahre alt
+52	Sieben und drei ist zehn
+53	Ich habe zwölf Euro
+54	Elf Freunde kommen
+55	Wie spät ist es?
+56	Es ist drei Uhr
+57	Heute ist Montag
+58	Bis morgen
+59	Ich habe jetzt Zeit
+60	Hallo! Hast du heute Zeit?
+61	Ja, ich habe heute Zeit
+62	Super! Wie spät ist es jetzt?
+63	Es ist vier Uhr
+64	Treffen wir uns um sechs Uhr?
+65	Ja, sechs Uhr ist gut
+66	Prima. Bis später!
+67	Bis später! Tschüss!
+68	Ich trinke Wasser
+69	Ich möchte einen Kaffee
+70	Der Tee ist heiß
+71	Trinkst du Milch?
+72	Ein Bier, bitte
+73	Ich esse Brot mit Käse
+74	Der Kuchen ist lecker
+75	Ich esse einen Apfel
+76	Die Suppe ist heiß
+77	Ich habe Hunger
+78	Die Speisekarte, bitte
+79	Ich möchte bestellen
+80	Die Rechnung, bitte
+81	Das ist sehr lecker
+82	Einen Tisch für zwei, bitte
+83	Guten Abend! Was möchten Sie trinken?
+84	Ich möchte ein Wasser, bitte
+85	Gern. Und was möchten Sie essen?
+86	Ich möchte die Suppe, bitte
+87	Schmeckt es Ihnen?
+88	Ja, das ist sehr lecker
+89	Möchten Sie noch etwas?
+90	Nein, danke. Die Rechnung, bitte
+91	Ich lerne Deutsch
+92	Ich gehe nach Hause
+93	Was machst du?
+94	Ich arbeite heute
+95	Wir spielen Fußball
+96	Das Haus ist groß
+97	Meine Wohnung ist klein
+98	Die Küche ist schön
+99	Ich bin zu Hause
+100	Das Zimmer hat ein Bett
+101	Ich mag Musik
+102	Ich lese gern Bücher
+103	Magst du Hunde?
+104	Ich habe eine Katze
+105	Der Film ist gut
+106	Was machst du gern?
+107	Schön! Magst du auch Musik?
+108	Ja, ich mag Musik
+109	Hast du ein Haustier?
+110	Ja, ich habe eine Katze
+111	Und was machst du heute?
+112	Ich lerne heute Deutsch
+113	Wo ist der Bahnhof?
+114	Das Hotel ist hier
+115	Ich gehe zum Supermarkt
+116	Die Apotheke ist dort
+117	Ich suche die Bank
+118	Gehen Sie nach links
+119	Gehen Sie geradeaus
+120	Der Bahnhof ist rechts
+121	Ist es weit?
+122	Entschuldigung, wo ist die Toilette?
+123	Was kostet das?
+124	Das ist zu teuer
+125	Ich möchte eine Fahrkarte kaufen
+126	Ich habe kein Geld
+127	Das kostet zehn Euro
+128	Guten Tag! Kann ich Ihnen helfen?
+129	Ja, bitte. Wo ist der Bahnhof?
+130	Gehen Sie geradeaus und dann nach links.
+131	Nein, nur fünf Minuten.
+132	Vielen Dank!
+133	Gern geschehen. Auf Wiedersehen!
+134	Auf Wiedersehen!
+135	Hallo
+136	Tschüss
+137	ja
+138	nein
+139	danke
+140	bitte
+141	Wie geht’s?
+142	gut
+143	schlecht
+144	sehr
+145	und
+146	auch
+147	ich
+148	du
+149	ich bin
+150	du bist
+151	ich heiße
+152	wer
+153	die Mutter
+154	der Vater
+155	die Schwester
+156	der Bruder
+157	das Kind
+158	die Familie
+159	der Mann
+160	die Frau
+161	der Freund
+162	die Freundin
+163	er
+164	sie
+165	wo
+166	woher
+167	ich komme
+168	ich wohne
+169	aus
+170	Deutschland
+171	eins
+172	zwei
+173	drei
+174	vier
+175	fünf
+176	sechs
+177	sieben
+178	acht
+179	neun
+180	zehn
+181	elf
+182	zwölf
+183	heute
+184	morgen
+185	jetzt
+186	die Uhr
+187	der Tag
+188	die Woche
+189	das Wasser
+190	der Kaffee
+191	der Tee
+192	die Milch
+193	das Bier
+194	der Saft
+195	das Brot
+196	der Käse
+197	der Apfel
+198	das Ei
+199	die Suppe
+200	der Kuchen
+201	die Speisekarte
+202	die Rechnung
+203	der Tisch
+204	lecker
+205	bestellen
+206	zahlen
+207	gehen
+208	machen
+209	lernen
+210	arbeiten
+211	spielen
+212	lesen
+213	das Haus
+214	die Wohnung
+215	das Zimmer
+216	die Küche
+217	das Bett
+218	die Tür
+219	die Musik
+220	das Buch
+221	der Film
+222	der Hund
+223	die Katze
+224	gern
+225	der Bahnhof
+226	die Straße
+227	der Supermarkt
+228	die Apotheke
+229	das Hotel
+230	die Bank
+231	links
+232	rechts
+233	geradeaus
+234	hier
+235	dort
+236	weit
+237	kaufen
+238	kosten
+239	teuer
+240	billig
+241	das Geld
+242	die Fahrkarte
+243	Guten
+244	Tag
+245	Abend
+246	Gute
+247	Nacht
+248	Wie
+249	geht
+250	es
+251	dir
+252	Mir
+253	heiße
+254	Anna
+255	heißt
+256	bin
+257	Paul
+258	bist
+259	Freut
+260	mich
+261	Das
+262	ist
+263	meine
+264	Mutter
+265	mein
+266	Vater
+267	habe
+268	eine
+269	Schwester
+270	einen
+271	Bruder
+272	Familie
+273	groß
+274	Freund
+275	Freundin
+276	Der
+277	Mann
+278	nett
+279	Die
+280	Frau
+281	Maria
+282	Kind
+283	klein
+284	kommst
+285	komme
+286	England
+287	wohnst
+288	wohne
+289	in
+290	Berlin
+291	spreche
+292	ein
+293	bisschen
+294	Deutsch
+295	Kinder
+296	Freunde
+297	Kaffee
+298	alt
+299	Jahre
+300	Euro
+301	kommen
+302	spät
+303	Uhr
+304	Montag
+305	Bis
+306	Zeit
+307	trinke
+308	Wasser
+309	möchte
+310	Tee
+311	heiß
+312	Trinkst
+313	Milch
+314	Bier
+315	esse
+316	Brot
+317	mit
+318	Käse
+319	Kuchen
+320	Apfel
+321	Suppe
+322	Hunger
+323	Speisekarte
+324	Rechnung
+325	Tisch
+326	für
+327	lerne
+328	gehe
+329	nach
+330	Hause
+331	Was
+332	machst
+333	arbeite
+334	Wir
+335	Fußball
+336	Haus
+337	Wohnung
+338	Küche
+339	schön
+340	zu
+341	Zimmer
+342	hat
+343	Bett
+344	mag
+345	Musik
+346	lese
+347	Bücher
+348	Magst
+349	Hunde
+350	Katze
+351	Film
+352	Bahnhof
+353	Hotel
+354	zum
+355	Supermarkt
+356	Apotheke
+357	suche
+358	Bank
+359	Entschuldigung
+360	Toilette
+361	kostet
+362	Fahrkarte
+363	kein
+364	Geld
