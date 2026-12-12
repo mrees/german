@@ -51,9 +51,15 @@ function save() {
 function mergeProgress(a, b) {
   const [older, newer] = (a.savedAt || 0) >= (b.savedAt || 0) ? [b, a] : [a, b];
   if ((newer.resetAt || 0) > (older.savedAt || 0)) return newer; /* a reset after the other copy was saved wins */
+  /* A brand-new device with no progress yet must not overwrite gems, hearts or streak from a used one. */
+  const used = x => (x.xp || 0) > 0 || Object.keys(x.done || {}).length > 0;
+  if (!used(newer) && used(older)) return mergeProgress({ ...newer, savedAt: 0 }, older);
   const m = { ...older, ...newer, settings: { ...older.settings, ...newer.settings } };
   ['xp', 'lessons', 'perfect', 'spoken', 'voiceDone', 'best'].forEach(k => { m[k] = Math.max(a[k] || 0, b[k] || 0); });
   m.onboarded = !!(a.onboarded || b.onboarded);
+  /* The streak comes from whichever device practised most recently. */
+  const st = (a.lastDay || '') > (b.lastDay || '') ? a : (b.lastDay || '') > (a.lastDay || '') ? b : (a.streak || 0) >= (b.streak || 0) ? a : b;
+  m.streak = st.streak || 0; m.lastDay = st.lastDay || null;
   m.history = { ...a.history }; Object.entries(b.history || {}).forEach(([d, v]) => { m.history[d] = Math.max(m.history[d] || 0, v); });
   m.ach = { ...b.ach, ...a.ach };
   m.done = { ...a.done }; Object.entries(b.done || {}).forEach(([id, d]) => { const x = m.done[id]; m.done[id] = !x || (d.stars || 0) > (x.stars || 0) ? d : x; });
