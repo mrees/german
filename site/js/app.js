@@ -112,9 +112,20 @@ const Speech = {
     loadVoices();
     speechSynthesis.addEventListener('voiceschanged', loadVoices);
   },
-  say(text, { slow = false, onend } = {}) {
+  /* Plays the recorded clip when there is one (instant), otherwise the device's speech voice. */
+  say(text, { slow = false, onend, tts = false } = {}) {
     let fired = false;
     const end = () => { if (!fired) { fired = true; onend && onend(); } };
+    this.hush(true);
+    if (!tts && Clips.play(text, slow, end)) return;
+    this.tts(text, slow, end);
+  },
+  /* Stops any clip or speech that is playing. */
+  hush(keepTts) {
+    Clips.cancel();
+    if (!keepTts && 'speechSynthesis' in window) speechSynthesis.cancel();
+  },
+  tts(text, slow, end) {
     if (!('speechSynthesis' in window)) return end();
     /* Cancelling when nothing is playing makes some phones pause before the next line, so only cancel if needed. */
     if ((speechSynthesis.speaking || speechSynthesis.pending) && !this.warming) speechSynthesis.cancel();
@@ -201,6 +212,48 @@ function speechScore(alts, expected) {
   best.ok = best.score >= 0.65;
   return best;
 }
+
+/* ================= recorded clips ================= */
+/* German phrases recorded with tools/record-audio.sh live in audio/. Playing a decoded clip through
+   Web Audio starts at once, unlike device speech. Keep clipKey in step with tools/make-phrases.js. */
+const clipKey = t => t.toLowerCase().replace(/[.,!?;:“”„"…]/g, '').replace(/\s+/g, ' ').trim();
+const Clips = {
+  index: null, bufs: new Map(), src: null, seq: 0,
+  init() {
+    if (!(window.AudioContext || window.webkitAudioContext) || !window.fetch) return;
+    fetch('audio/index.json').then(r => (r.ok ? r.json() : null)).then(j => { this.index = j; if (L) this.preload(L.queue); }).catch(() => {});
+  },
+  url(text, slow) { const n = this.index && typeof text === 'string' && this.index[clipKey(text)]; return n ? `audio/${n}${slow ? '-s' : ''}.m4a` : null; },
+  load(url) {
+    if (!this.bufs.has(url)) {
+      const p = fetch(url).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+        .then(b => new Promise((res, rej) => audioCtx().decodeAudioData(b, res, rej)));
+      p.catch(() => this.bufs.delete(url));
+      this.bufs.set(url, p);
+    }
+    return this.bufs.get(url);
+  },
+  /* Fetch and decode, ahead of time, every phrase found in the given exercises or strings. */
+  preload(items) {
+    if (!this.index) return;
+    const walk = v => { if (typeof v === 'string') { const u = this.url(v); if (u) this.load(u).catch(() => {}); } else if (v && typeof v === 'object') Object.values(v).forEach(walk); };
+    walk(items);
+  },
+  cancel() { this.seq++; try { this.src && this.src.stop(); } catch { /* already stopped */ } this.src = null; },
+  play(text, slow, end) {
+    const url = this.url(text, slow); if (!url) return false;
+    let ctx; try { ctx = audioCtx(); } catch { return false; }
+    if ('speechSynthesis' in window && (speechSynthesis.speaking || speechSynthesis.pending) && !Speech.warming) speechSynthesis.cancel();
+    const my = this.seq;
+    this.load(url).then(buf => {
+      if (my !== this.seq) return;
+      const s = ctx.createBufferSource(); s.buffer = buf; s.connect(ctx.destination);
+      s.onended = () => { if (this.src === s) this.src = null; end(); };
+      this.src = s; s.start();
+    }, () => { if (my === this.seq) Speech.tts(text, slow, end); });
+    return true;
+  }
+};
 
 /* ================= sound effects ================= */
 let actx;
@@ -314,11 +367,12 @@ const PRAISE = ['Richtig!', 'Sehr gut!', 'Genau!', 'Super!', 'Prima!', 'Toll!'];
 
 function openLesson(kind, lesson, queue, title) {
   L = { kind, lesson, queue, total: queue.length, doneCount: 0, mistakes: 0, log: [], noSpeak: false, title };
+  Clips.preload(queue);
   $('#lesson').hidden = false; document.body.style.overflow = 'hidden';
   updateTop(); showIntro();
 }
 function closeLesson() {
-  Speech.stop(); if ('speechSynthesis' in window) speechSynthesis.cancel();
+  Speech.stop(); Speech.hush();
   L = null; $('#lesson').hidden = true; document.body.style.overflow = '';
   render();
 }
@@ -544,7 +598,7 @@ function mountMic(el, expected, { flags, done, noSkip }) {
   if (!noSkip) $('#skipspeak', el).onclick = () => { Speech.stop(); L.noSpeak = true; toast('Speaking exercises are off for this lesson'); done({ ok: true, skipped: true }); };
   btn.onclick = () => {
     if (on) return Speech.stop();
-    if ('speechSynthesis' in window) speechSynthesis.cancel();
+    Speech.hush();
     setOn(true); heard.textContent = 'Listening…';
     Speech.listen({
       onInterim: t => { heard.textContent = t; },
@@ -698,9 +752,9 @@ const VIEWS = {
         <div class="field"><label for="rtime">Reminder time</label><input type="time" id="rtime" data-set="time" value="${st.time}"></div>
         <div class="field"><div class="lab">Calendar reminder<small>A repeating daily event with an alert — works even when the app is closed.</small></div><button class="btn small" data-act="ics">Add to calendar</button></div></section>
       <section class="card"><h3>Sound and voice</h3>
-        <div class="field"><label for="voice">German voice<small>${Speech.voices.length ? 'Used for all spoken German.' : 'No German voice found on this device — install one in your system’s speech settings.'}</small></label>
+        <div class="field"><label for="voice">German voice<small>${Speech.voices.length ? 'Used for any German that has no recording.' : 'No German voice found on this device — install one in your system’s speech settings.'}</small></label>
           <select id="voice" data-set="voice" ${Speech.voices.length ? '' : 'disabled'}>${Speech.voices.map(v => `<option ${Speech.voice === v ? 'selected' : ''}>${h(v.name)}</option>`).join('')}</select></div>
-        <div class="field"><div class="lab">Test the voice</div><button class="btn small" data-say="Hallo! Schön, dass du Deutsch lernst.">${ic('volume')} Play</button></div>
+        <div class="field"><div class="lab">Test the voice</div><button class="btn small" data-tts="1" data-say="Hallo! Schön, dass du Deutsch lernst.">${ic('volume')} Play</button></div>
         <div class="field"><div class="lab">Speech recognition<small>${Speech.SR ? 'Available. Your browser may send audio to its speech service to transcribe it.' : 'Not available in this browser — speaking tasks use self-confirmation. Use Chrome, Edge or Safari.'}</small></div><span>${Speech.SR ? ic('check') : '—'}</span></div>
         <div class="field"><label for="sfx">Sound effects</label><input type="checkbox" class="switch" id="sfx" data-set="sfx" ${st.sfx ? 'checked' : ''}></div></section>
       ${window.BrezelSync ? window.BrezelSync.card() : ''}
@@ -788,7 +842,7 @@ const warmAudio = () => {
 ['pointerup', 'keydown'].forEach(t => document.addEventListener(t, warmAudio, { capture: true, passive: true }));
 document.addEventListener('click', e => {
   const say = e.target.closest('[data-say]');
-  if (say) { Speech.say(say.dataset.say, { slow: !!say.dataset.slow }); if (!say.dataset.act) return; }
+  if (say) { Speech.say(say.dataset.say, { slow: !!say.dataset.slow, tts: !!say.dataset.tts }); if (!say.dataset.act) return; }
   const tb = e.target.closest('[data-tab]');
   if (tb) { tab = tb.dataset.tab; render(); window.scrollTo(0, 0); return; }
   const act = e.target.closest('[data-act]');
@@ -805,7 +859,7 @@ document.addEventListener('change', async e => {
     st.remind = el.checked; st.notified = null;
     if (st.remind) toast(`Reminder set for ${st.time} each day`);
   } else if (k === 'time') { st.time = el.value || '19:00'; st.notified = null; }
-  else if (k === 'voice') { st.voice = el.value; Speech.voice = Speech.voices.find(v => v.name === el.value) || Speech.voice; Speech.say('Guten Tag!'); }
+  else if (k === 'voice') { st.voice = el.value; Speech.voice = Speech.voices.find(v => v.name === el.value) || Speech.voice; Speech.say('Guten Tag!', { tts: true }); }
   else st[k] = el.checked;
   save(); render();
 });
@@ -827,6 +881,7 @@ document.addEventListener('keydown', e => {
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { if (!L) render(); reminderTick(); } });
 
 Speech.init();
+Clips.init();
 if ('speechSynthesis' in window) speechSynthesis.addEventListener('voiceschanged', () => { if (!L && tab === 'settings') render(); });
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 tickHearts(); render(); showNextLesson();
