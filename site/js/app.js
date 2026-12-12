@@ -41,7 +41,25 @@ function load() {
   try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { /* first run or storage blocked */ }
   return { ...structuredClone(DEFAULTS), ...saved, settings: { ...DEFAULTS.settings, ...(saved.settings || {}) } };
 }
-function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* storage blocked: session-only progress */ } }
+function save() { S.savedAt = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* storage blocked: session-only progress */ } }
+/* Combine progress from two devices so nothing is lost: finished lessons, stars, XP and word
+   history keep the best of both; gems, hearts, streak and settings come from the newer copy. */
+function mergeProgress(a, b) {
+  const [older, newer] = (a.savedAt || 0) >= (b.savedAt || 0) ? [b, a] : [a, b];
+  const m = { ...older, ...newer, settings: { ...older.settings, ...newer.settings } };
+  ['xp', 'lessons', 'perfect', 'spoken', 'voiceDone', 'best'].forEach(k => { m[k] = Math.max(a[k] || 0, b[k] || 0); });
+  m.onboarded = !!(a.onboarded || b.onboarded);
+  m.history = { ...a.history }; Object.entries(b.history || {}).forEach(([d, v]) => { m.history[d] = Math.max(m.history[d] || 0, v); });
+  m.ach = { ...b.ach, ...a.ach };
+  m.done = { ...a.done }; Object.entries(b.done || {}).forEach(([id, d]) => { const x = m.done[id]; m.done[id] = !x || (d.stars || 0) > (x.stars || 0) ? d : x; });
+  m.items = { ...a.items }; Object.entries(b.items || {}).forEach(([k, it]) => { const x = m.items[k] || { r: 0, w: 0 }; m.items[k] = { ...x, ...it, r: Math.max(x.r || 0, it.r || 0), w: Math.max(x.w || 0, it.w || 0) }; });
+  return m;
+}
+/* Show the next lesson to do, so the Learn page opens where you left off. */
+function showNextLesson() {
+  if (tab !== 'learn') return;
+  const el = $('.lrow.next'); if (el) el.scrollIntoView({ block: 'center' });
+}
 
 function tickHearts() {
   const now = Date.now();
@@ -773,7 +791,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) { if
 Speech.init();
 if ('speechSynthesis' in window) speechSynthesis.addEventListener('voiceschanged', () => { if (!L && tab === 'settings') render(); });
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
-tickHearts(); render();
+tickHearts(); render(); showNextLesson();
 if (!S.onboarded) onboard();
 setInterval(() => { reminderTick(); if (!L) renderChips(); }, 30000);
 reminderTick();
