@@ -170,7 +170,8 @@ const Speech = {
 
 /* ================= answer matching ================= */
 const NUMS = ['null', 'eins', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun', 'zehn', 'elf', 'zwölf'];
-const norm = s => s.toLowerCase()
+// NFC first: some phone keyboards send ü as u + a separate dot mark.
+const norm = s => s.normalize('NFC').toLowerCase()
   .replace(/(\d+)[:.]00/g, '$1')
   .replace(/\d+/g, n => NUMS[+n] || n)
   .replace(/['’‘`´]/g, '')
@@ -391,6 +392,9 @@ function updateTop() {
   $('#lhearts').innerHTML = L && L.kind === 'lesson' ? `${ic('heart')} ${S.hearts}` : '';
 }
 function foot(html, cls = '') { const f = lfoot(); f.hidden = false; f.className = 'l-foot ' + cls; f.innerHTML = `<div>${html}</div>`; }
+/* Hide AND empty the footer: an old Start/Continue button left there shares the id "lgo" and,
+   with the footer above the lesson body (v1.08), was found first, so typed answers could never be checked. */
+function hideFoot() { const f = lfoot(); f.hidden = true; f.innerHTML = ''; }
 function footCheck(onCheck) { foot('<span class="grow"></span><button class="btn primary" id="lgo" disabled>Check</button>'); $('#lgo').onclick = onCheck; }
 const ready = on => { const b = $('#lgo'); if (b) b.disabled = !on; };
 const speakable = () => 'speechSynthesis' in window;
@@ -477,7 +481,7 @@ const RENDER = {
   match(ex, b) {
     const col = (list, side) => `<div>${list.map(p => `<button class="mcard" data-side="${side}" data-k="${h(p.de)}" aria-pressed="false">${h(side === 'de' ? p.de : p.en)}</button>`).join('')}</div>`;
     b.innerHTML = `<div><div class="q-kind">Vocabulary</div><h2 class="q-title">Match the pairs</h2></div><div class="match">${col(ex.pairs, 'de')}${col(shuffle(ex.pairs), 'en')}</div>`;
-    lfoot().hidden = true;
+    hideFoot();
     let cur = null, left = ex.pairs.length;
     $$('.mcard', b).forEach(c => c.onclick = () => {
       if (c.dataset.side === 'de') Speech.say(c.dataset.k);
@@ -517,22 +521,26 @@ const RENDER = {
     draw();
   },
   type(ex, b) {
+    hideFoot();
     // Check sits top right here, because the phone keyboard covers the bottom of the screen.
     b.innerHTML = `<div class="q-head">${head(ex)}<button class="btn primary" id="lgo" disabled>Check</button></div>`
       + (ex.listen ? listenRow(ex.listen) : `<div class="prompt"><span>${h(ex.prompt)}</span></div>`)
       + `<textarea class="typed" id="typed" lang="de" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Type in German" aria-label="Your answer in German"></textarea>
          <div class="keys" aria-label="Special letters">${['ä', 'ö', 'ü', 'ß'].map(k => `<button data-key="${k}" aria-label="Insert ${k}">${k}</button>`).join('')}</div>`;
-    const ta = $('#typed');
-    ta.oninput = () => ready(ta.value.trim().length > 0);
+    const ta = $('#typed', b), go = $('#lgo', b);
+    ta.oninput = () => { go.disabled = !ta.value.trim(); };
+    // Android keyboards: Enter (or Go) checks the answer instead of adding a new line.
+    ta.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); e.stopPropagation(); if (!go.disabled) go.click(); } };
     $$('[data-key]', b).forEach(k => k.onclick = () => {
       const s = ta.selectionStart, e = ta.selectionEnd;
       ta.value = ta.value.slice(0, s) + k.dataset.key + ta.value.slice(e);
       ta.focus(); ta.selectionStart = ta.selectionEnd = s + 1; ta.oninput();
     });
-    lfoot().hidden = true;
-    $('#lgo').onclick = () => {
+    hideFoot();
+    go.onclick = () => {
+      if (go.disabled || ta.readOnly) return;
       const r = checkTyped(ta.value, ex.answers, ex.soft);
-      ta.readOnly = true; ta.blur(); $('#lgo').remove();
+      ta.readOnly = true; ta.blur(); go.remove();
       const bits = [];
       if (!r.ok) bits.push(`Correct answer: <b style="display:inline;font-size:inherit">${h(ex.answers[0])}</b>`);
       if (r.note) bits.push(h(r.note));
@@ -546,7 +554,7 @@ const RENDER = {
     b.innerHTML = `<div><div class="q-kind">Speaking</div><h2 class="q-title">Say this aloud</h2></div>
       <div class="prompt">${spkBtn(ex.de)}<span><span class="say" id="sayline">${words.map(w => `<span>${h(w)}</span>`).join(' ')}</span><span class="sub">${h(ex.en)}</span></span></div>
       <div id="mic"></div>`;
-    lfoot().hidden = true;
+    hideFoot();
     Speech.say(ex.de);
     mountMic($('#mic'), ex.de, {
       flags: f => $$('#sayline span').forEach((s, i) => { s.className = f[i] ? 'hit' : 'miss'; }),
@@ -564,7 +572,7 @@ const RENDER = {
         <div class="say" id="sayline" hidden>${ex.say.split(' ').map(w => `<span>${h(w)}</span>`).join(' ')}</div>
         <div><button class="linkish" id="hint">Show the German</button> <button class="linkish" data-say="${h(ex.say)}" id="model" hidden>Hear it</button></div>
       </div><div id="mic"></div>`;
-    lfoot().hidden = true;
+    hideFoot();
     $('#hint').onclick = () => { $('#sayline').hidden = false; $('#model').hidden = false; $('#hint').hidden = true; };
     b.scrollTop = b.scrollHeight;
     Speech.say(ex.t);
