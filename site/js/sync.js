@@ -46,12 +46,14 @@ const Sync = {
 window.BrezelSync = Sync;
 
 const ref = () => fb.ref(fb.db, 'progress/' + user.uid);
+/* Never wait forever: if the database does not answer in 20 seconds, report it and try again later. */
+const timed = (p, ms = 20000) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('timeout')), ms))]);
 
 async function push() {
   clearTimeout(pushTimer); pushTimer = null;
   if (!user) return;
   try {
-    await fb.set(ref(), { state: await pack(B.state()), savedAt: B.state().savedAt || Date.now() });
+    await timed(fb.set(ref(), { state: await pack(B.state()), savedAt: B.state().savedAt || Date.now() }));
     setStatus(`Saved online at ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.`, true);
   } catch (e) { console.warn('Brezel sync: save failed', e); setStatus('Could not save online just now. It will try again.', false); }
 }
@@ -63,7 +65,7 @@ async function oldCopies() {
   try {
     let cursor = '';
     do {
-      const r = await fetch(`${OLD_API}?limit=50${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`, { cache: 'no-store', credentials: 'same-origin' });
+      const r = await timed(fetch(`${OLD_API}?limit=50${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`, { cache: 'no-store', credentials: 'same-origin' }), 10000);
       if (!r.ok) break;
       const page = await r.json();
       for (const rec of page.records || []) { try { found.push(await unpack(rec.data.state)); } catch (e) { /* skip a bad copy */ } }
@@ -80,7 +82,7 @@ async function pull() {
   pulling = (async () => {
     try {
       lastPull = Date.now();
-      const snap = await fb.get(ref());
+      const snap = await timed(fb.get(ref()));
       const remote = snap.exists() && snap.val().state ? await unpack(snap.val().state).catch(() => null) : null;
       const old = await oldCopies();
       const local = B.state();
